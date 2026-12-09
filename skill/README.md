@@ -2,6 +2,15 @@
 
 `run.py` is a standalone CLI that wraps the same two-phase dispatch as the fly deployment. Useful for piping, scripting, or wiring as a [Claude Code skill](https://docs.claude.com/en/docs/claude-code/skills).
 
+## Architectural reviews
+
+Run `./run.py --architecture "<proposal or design question>"` for architecture.
+It starts with the invariant and derives a simple design before looking at current code.
+Jeremy is the primary frame, Helland is the stronger technical cross-check, and
+Fowler challenges boundaries and migration. Evidence can defeat any conclusion.
+This mode is advisory, not anyone's approval. Other conversations, autobiographical
+recall, and the hosted service are unchanged.
+
 ## Install
 
 ```bash

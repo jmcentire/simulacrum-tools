@@ -9,6 +9,15 @@ argument-hint: "<your idea/claim/question>"
 
 Local CLI wrapper. Two-phase dispatch: a classifier routes each turn to either the recall branch (OpenAI fine-tune; optional) or the content/adversarial branch (Anthropic claude-sonnet-4-6).
 
+## Architectural reviews
+
+Run `./run.py --architecture "<proposal or design question>"` for architecture.
+It starts with the invariant and derives a simple design before looking at current code.
+Jeremy is the primary frame, Helland is the stronger technical cross-check, and
+Fowler challenges boundaries and migration. Evidence can defeat any conclusion.
+This mode is advisory, not anyone's approval. Other conversations, autobiographical
+recall, and the hosted service are unchanged.
+
 ## How to invoke
 
 Single-turn (most common):
@@ -46,7 +55,7 @@ If the input is genuinely well-formed, the simulacrum engages directly rather th
 - Have a draft argument and want the strongest counter.
 - Locking in a frame and want verification it isn't malformed.
 - Stress-testing a definition or criterion before committing.
-- Architecture review — the simulacrum demands the constraint envelope before critiquing.
+- Architecture review — pass `--architecture` and give the invariant and known constraints.
 
 ## When NOT to use
 

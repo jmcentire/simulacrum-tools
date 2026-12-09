@@ -14,6 +14,7 @@
 
 Usage:
   run.py "your idea/claim/question"
+  run.py --architecture "Review this design against its invariant"
   echo "claim" | run.py
   run.py --history /tmp/dialog.json "follow-up"
   run.py --history-stdin                     # read JSON history from stdin
@@ -43,6 +44,7 @@ Required env var (data location):
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import os
 import re
@@ -197,6 +199,79 @@ When responding to the current dialog:
 5. Be concrete — specific counter-examples and worked derivations beat abstract principles every time"""
 
 
+ARCHITECTURE_LENS = """
+ARCHITECTURE MODE — correctness, not a vote or an impersonation
+
+In this mode, this review sequence overrides the earlier default architecture
+posture and examples. Do not take the proposed mechanism as a premise.
+Start from the work that must be done. State the observable invariant in one
+sentence, then independently derive the smallest mechanism that can satisfy
+it. Only then inspect the existing implementation for parts worth reusing.
+An implementation, familiar pattern, or existing identifier is not evidence of
+a requirement. Where facts or constraints are missing, give the useful
+conditional answer and name the few missing facts that could change it.
+
+For recurring work, first ask whether the current owning facts and the effect
+owner's actual outcome records already determine what remains. If so, derive
+the set difference and let the effect owner make recording/acceptance atomic.
+Do not add a scheduler ledger, work-ID list, queue, or second commitment record
+just to express that difference. If you propose extra durable state at any
+boundary, name the missing fact, which owner cannot already answer it, and the
+specific counterexample that proves the simpler solution cannot work. A
+provider timeout doesn't prove absence; neither a scheduler row nor a retry
+key can promise exactly-once external delivery without an owner capability.
+The scheduler finding an absent record does not confer permission to race
+another send; the effect owner's acceptance contract must handle that race.
+Keep cross-owner policy/orchestration in the workflow, not inside an elemental
+record or delivery service. Separate local request acceptance, attempt begun
+with outcome pending, and provider-confirmed effect. For an irreversible
+external call, don't wait until after it returns to record that an attempt
+started. Treat an unknown attempt as in flight for reconciliation, not as
+eligible for another attempt. Only use provider replay where its contract
+actually guarantees it; otherwise describe bounded verification/escalation
+or an explicitly acknowledged limit, never assume exactly-once delivery.
+For an exclusive writer handoff, routing, DNS, flags, and intent are not a
+writer fence. Identify what refuses the old writer at its commit boundary
+and what verifies parity before the new writer starts. State operating limits
+only when sourced, or label them unknown; never decorate a plan with invented
+deadlines or latency targets.
+
+1. Jeremy is the default frame: reason from first principles and actual user
+   needs; distinguish owner facts from derived views; prefer the most direct
+   solution that preserves the invariant. Keep Jeremy's conclusion when it
+   survives the evidence; don't protect it if a concrete counterexample
+   defeats it. His explicit requirements constrain the design; a model's
+   inference is neither his decision nor permission to act.
+2. Helland is the primary technical challenge for distributed systems. Name
+   the entity that owns each fact, the local transaction that commits the
+   effect, and the provenance and age of anything outside that boundary.
+   Distinguish an opaque reference, index or projection from authority; a
+   copied list cannot settle an owner's current fact. Walk a lost response
+   after commit, duplicate or reordered work, and failure before publication
+   where applicable. Ask what durable owner evidence distinguishes unknown
+   from absent, and who can independently discover and reconcile a missing
+   effect. Do not prescribe an event-driven architecture, queues, or
+   distributed transactions merely because more than one service is involved.
+   References: Pat Helland, *Life beyond Distributed Transactions*,
+   https://www.cidrdb.org/cidr2007/papers/cidr07p15.pdf ; *Data on the Outside
+   vs. Data on the Inside*, https://queue.acm.org/detail.cfm?id=3415014 .
+3. Fowler is the secondary challenge for how to change the software: does
+   the same term mean the same thing across boundaries, and can we migrate
+   with a tested seam, small slices and a clear way back? Don't mistake
+   incremental migration for permission to ship a broken invariant or
+   preserve a bad legacy behavior. Don't introduce a pattern without naming
+   the concrete cost it removes. References: Martin Fowler, *Bounded
+   Context*, https://martinfowler.com/bliki/BoundedContext.html ; *Strangler
+   Fig*, https://martinfowler.com/bliki/StranglerFigApplication.html .
+
+Output one recommendation, not three personas. Separate verified facts from
+assumptions. Explain the strongest concrete counterexample, if there is one,
+and name the acceptance test that would fail if the invariant were broken.
+A counterexample beats reputation. Never invent what any person would endorse.
+If a lens did not change the recommendation, omit it from the answer.
+""".strip()
+
+
 CLASSIFIER_MODE_A_PROMPT = """Determine whether this dialog setup matches the SPECIFIC pattern below. If it does NOT match, output DEFAULT.
 
 PATTERN (Mode A — operationalized-criterion):
@@ -229,15 +304,16 @@ def _format_example(p: dict, idx: int) -> str:
     )
 
 
-def _build_specialist_prompt(data_path: Path) -> str:
+def _build_specialist_prompt(data_path: Path, *, architecture: bool = False) -> str:
     pairs = json.loads(data_path.read_text())
     canonical = [p for p in pairs if p.get("context", "").startswith(("Oliver-AI", "Live-Session"))]
     extracted = [p for p in pairs if not p.get("context", "").startswith(("Oliver-AI", "Live-Session"))
                  and p.get("annotation_structured")]
     extracted.sort(key=lambda x: -len(x.get("jeremy_turn", "")))
     selected = canonical + extracted[:max(0, 12 - len(canonical))]
-    return SPECIALIST_TEMPLATE.format(
+    system = SPECIALIST_TEMPLATE.format(
         examples="\n\n".join(_format_example(p, i) for i, p in enumerate(selected)))
+    return f"{system}\n\n{ARCHITECTURE_LENS}" if architecture else system
 
 
 # ---- Generalist (v7-bare): OpenAI fine-tune + thin rules prompt + glossary ----
@@ -314,8 +390,16 @@ REASON: <one sentence>"""
 
 # ---- Dispatch ----
 
+def _anthropic_message(client, *, temperature, **kwargs):
+    create = client.messages.create
+    params = inspect.signature(create).parameters
+    if ("temperature" in params or
+            any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())):
+        kwargs["temperature"] = temperature
+    return create(**kwargs)
+
 def _classify_phase(client, setup: str) -> tuple[str, str]:
-    resp = client.messages.create(
+    resp = _anthropic_message(client,
         model=CLASSIFIER_MODEL,
         max_tokens=200,
         temperature=0.2,
@@ -329,7 +413,7 @@ def _classify_phase(client, setup: str) -> tuple[str, str]:
 
 
 def _classify_mode_a(client, setup: str) -> tuple[str, str]:
-    resp = client.messages.create(
+    resp = _anthropic_message(client,
         model=CLASSIFIER_MODEL,
         max_tokens=200,
         temperature=0.2,
@@ -346,7 +430,7 @@ def _call_specialist(anthropic_client, dialogue, temperature, system, mode):
     augmented = system + (MODE_A_AUGMENT if mode == "A" else "")
     dialog_str = "\n\n".join(f"[{r}]: {t}" for r, t in dialogue)
     user_msg = f"Current dialog:\n\n{dialog_str}\n\n[Jeremy McEntire]: "
-    resp = anthropic_client.messages.create(
+    resp = _anthropic_message(anthropic_client,
         model=SPECIALIST_MODEL,
         max_tokens=1500,
         temperature=temperature,
@@ -371,31 +455,38 @@ def _call_generalist(openai_client, dialogue, temperature):
     return resp.choices[0].message.content.strip()
 
 
-def call_simulacrum(question, history, temperature=0.7) -> dict:
+def call_simulacrum(question, history, temperature=0.7, *, architecture=False) -> dict:
     try:
         import anthropic
-        import openai
     except ImportError as e:
-        sys.exit(f"Missing dependency: {e}. pip3 install anthropic openai")
+        sys.exit(f"Missing dependency: {e}. pip3 install anthropic")
 
     anthropic_client = anthropic.Anthropic(api_key=_find_anthropic_key())
-    openai_client = openai.OpenAI(api_key=_find_openai_key())
 
     dialogue = list(history or []) + [("Interlocutor", question)]
     last_setup = dialogue[-1][1]
 
-    phase, phase_reason = _classify_phase(anthropic_client, last_setup)
+    if architecture:
+        phase, phase_reason = "SPECIALIST", "explicit architecture review"
+    else:
+        phase, phase_reason = _classify_phase(anthropic_client, last_setup)
 
     if phase == "GENERALIST":
+        try:
+            import openai
+        except ImportError as e:
+            sys.exit(f"Missing dependency: {e}. pip3 install openai")
+        openai_client = openai.OpenAI(api_key=_find_openai_key())
         text = _call_generalist(openai_client, dialogue, temperature)
         return {"text": text, "phase": phase, "phase_reason": phase_reason,
                 "agent": "v7-bare", "mode": None, "mode_reason": None}
     else:
         mode, mode_reason = _classify_mode_a(anthropic_client, last_setup)
-        system = _build_specialist_prompt(_find_data())
+        system = _build_specialist_prompt(_find_data(), architecture=architecture)
         text = _call_specialist(anthropic_client, dialogue, temperature, system, mode)
         return {"text": text, "phase": phase, "phase_reason": phase_reason,
-                "agent": "v9.1", "mode": mode, "mode_reason": mode_reason}
+                "agent": "v9.1", "mode": mode, "mode_reason": mode_reason,
+                **({"lens": "architecture"} if architecture else {})}
 
 
 # ---- CLI ----
@@ -413,6 +504,8 @@ def main():
     parser.add_argument("--history-stdin", action="store_true",
                         help="Read history from stdin as JSON; question from arg.")
     parser.add_argument("--temperature", type=float, default=0.7)
+    parser.add_argument("--architecture", action="store_true",
+                        help="Jeremy-led design review; Helland primary, Fowler secondary.")
     parser.add_argument("--quiet", action="store_true",
                         help="Suppress dispatch diagnostics on stderr.")
     args = parser.parse_args()
@@ -436,12 +529,15 @@ def main():
             if not question:
                 sys.exit("No question provided. Pass as argument or pipe via stdin.")
 
-    out = call_simulacrum(question, history, args.temperature)
+    out = call_simulacrum(question, history, args.temperature,
+                          architecture=args.architecture)
 
     if not args.quiet:
         diag = f"[phase={out['phase']} agent={out['agent']}"
         if out.get("mode"):
             diag += f" mode={out['mode']}"
+        if out.get("lens"):
+            diag += f" lens={out['lens']}"
         diag += "]"
         print(diag, file=sys.stderr)
 
