@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Simulacrum helps software teams pressure-test architecture, practice engineering judgment, and rehearse hard management decisions.">
+  <meta name="theme-color" content="#101321">
+  <meta property="og:title" content="Simulacrum — A sparring partner for engineering judgment">
+  <meta property="og:description" content="Bring a technical decision, a hard conversation, or an argument you want tested.">
+  <title>Simulacrum — A sparring partner for engineering judgment</title>
+  <link rel="stylesheet" href="/static/landing/tokens.css">
+  <link rel="stylesheet" href="/static/landing/landing.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="opening">
+    <header class="masthead wrap">
+      <a class="brand" href="/" aria-label="Simulacrum home">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" fill="none">
+          <path d="M16 2.5 29.5 16 16 29.5 2.5 16 16 2.5Z" stroke="currentColor" stroke-width="1.5"/>
+          <path d="m16 8 8 8-8 8-8-8 8-8Z" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="16" cy="16" r="2" fill="currentColor"/>
+        </svg>
+        Simulacrum
+      </a>
+      <nav aria-label="Main navigation">
+        <a class="method-link" href="#method">How it works</a>
+        <a class="sign-in" href="/sign-in">Sign in</a>
+      </nav>
+    </header>
+    <main id="main">
+      <section class="hero wrap" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="kind">A sparring partner for engineering judgment</p>
+          <h1 id="hero-title">Pressure-test the decision before you make it.</h1>
+          <p class="lead">Bring an architecture proposal, a call you’re unsure about, or a hard conversation. Simulacrum tests the assumption your answer depends on and helps you see what happens if you’re wrong.</p>
+          <a class="primary" href="#examples">See an example <span aria-hidden="true">↓</span></a>
+        </div>
+        <article class="case" aria-label="Illustrative review">
+          <svg class="trace" aria-hidden="true" viewBox="0 0 330 330" fill="none">
+            <circle cx="165" cy="165" r="158"/><circle cx="165" cy="165" r="129"/><circle cx="165" cy="165" r="94"/>
+            <path d="M7 165h316M165 7v316M54 54l222 222M54 276 276 54"/>
+            <path d="m165 102 63 63-63 63-63-63 63-63Z"/>
+            <circle class="pin" cx="229" cy="165" r="4"/>
+          </svg>
+          <div class="case-tag"><i aria-hidden="true"></i> Illustrative architecture review</div>
+          <p class="case-label">Proposal</p>
+          <blockquote>“Retry the reservation if the PMS times out.”</blockquote>
+          <p class="case-label challenge">The challenge</p>
+          <p class="case-answer">A timeout says you didn’t get an answer. It doesn’t say the reservation failed. How will you find the first result before you risk making a second reservation?</p>
+          <div class="case-foot">What happens if the write already committed?</div>
+        </article>
+      </section>
+      <section id="examples" class="examples" aria-labelledby="examples-title">
+        <div class="wrap examples-grid">
+          <div class="section-intro">
+            <h2 id="examples-title">Bring the problem you’re working on.</h2>
+            <p>Start with a real decision. Open a scenario to see the kind of question Simulacrum can ask.</p>
+          </div>
+          <div class="scenarios">
+            <details open>
+              <summary><span>Architecture review</span><span class="toggle" aria-hidden="true"></span></summary>
+              <div class="scenario-body"><p>Start with the guarantee the system must uphold. Then ask who owns the data, what crosses the boundary, and what happens when one part fails.</p><p class="scenario-question">“If the event never arrives, how does the owner find and repair what’s missing?”</p></div>
+            </details>
+            <details>
+              <summary><span>Engineering practice</span><span class="toggle" aria-hidden="true"></span></summary>
+              <div class="scenario-body"><p>Work through a technical dilemma, explain your reasoning, and see which assumptions hold under a counterexample.</p><p class="scenario-question">“What result would make you abandon this explanation for the failure?”</p></div>
+            </details>
+            <details>
+              <summary><span>Management simulation</span><span class="toggle" aria-hidden="true"></span></summary>
+              <div class="scenario-body"><p>Rehearse how you’d handle competing priorities, incomplete information, or a difficult conversation before the stakes are real.</p><p class="scenario-question">“Two teams own half the outcome. Who can make the call when they disagree?”</p></div>
+            </details>
+          </div>
+        </div>
+      </section>
+      <section id="method" class="method wrap" aria-labelledby="method-title">
+        <h2 id="method-title">A model of how someone reasons.</h2>
+        <div>
+          <p>Simulacrum is based on Jeremy McEntire’s reasoning patterns, not just his writing voice. It separates factual recall from the work of testing a new idea. Annotated examples guide how it questions assumptions, follows consequences, and responds when an argument holds up.</p>
+          <p>It’s a model, not Jeremy and not an authority. Its job is to sharpen your reasoning. The decision is still yours.</p>
+          <div class="resources"><a href="https://github.com/jmcentire/simulacrum-tools">Read the code</a><a href="https://arxiv.org/abs/2411.10109">Read the research</a></div>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer wrap">
+      <div><strong>Simulacrum</strong><p>The web app is invite-only. <a href="mailto:hello@simulacrum.tools">Request access</a> or <a href="/sign-in">sign in</a>.</p></div>
+      <nav aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    </footer>
+  </div>
+</body>
+</html>
