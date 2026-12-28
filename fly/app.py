@@ -239,14 +239,10 @@ def _auth_page(title: str, body: str, message: str = "") -> HTMLResponse:
     """)
 
 
-def _landing_page() -> FileResponse:
-    return FileResponse(STATIC / "landing.html")
-
-
 @app.get("/")
 async def index(simulacrum_session: Optional[str] = Cookie(None)):
     if not _current_user(simulacrum_session):
-        return _landing_page()
+        return RedirectResponse("https://exemplar.tools/simulacrum/", status_code=307)
     return RedirectResponse("/chat-ui")
 
 

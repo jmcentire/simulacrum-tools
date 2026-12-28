@@ -18,15 +18,19 @@ import app
 
 
 class PublicLandingTests(unittest.TestCase):
-    def test_anonymous_landing_explains_the_product_before_access(self):
-        with TestClient(app.app) as client:
-            page = client.get("/")
-            self.assertEqual(page.status_code, 200)
-            self.assertIn('class="primary" href="#examples"', page.text)
-            self.assertIn("Illustrative architecture review", page.text)
-            self.assertIn('href="/sign-in"', page.text)
-            self.assertNotIn("<form", page.text)
-            self.assertEqual(client.get("/static/landing/landing.css").status_code, 200)
+    def test_anonymous_landing_temporarily_redirects_to_exemplar(self):
+        with TestClient(app.app, follow_redirects=False) as client:
+            response = client.get("/")
+            self.assertEqual(response.status_code, 307)
+            self.assertEqual(response.headers["location"], "https://exemplar.tools/simulacrum/")
+
+    def test_sign_in_and_legal_pages_remain_local(self):
+        with TestClient(app.app, follow_redirects=False) as client:
+            sign_in = client.get("/sign-in")
+            self.assertEqual(sign_in.status_code, 200)
+            self.assertIn('action="/sign-in"', sign_in.text)
+            for path in ("/privacy", "/terms"):
+                self.assertEqual(client.get(path).status_code, 200)
 
     def test_existing_chat_and_simulator_access(self):
         with TestClient(app.app, follow_redirects=False) as client:
